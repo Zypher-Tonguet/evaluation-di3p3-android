@@ -1,0 +1,44 @@
+package com.example.evaluation_di3p3_kmp.ui.core.composables
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.navigation.NavController
+import com.example.evaluation_di3p3_kmp.ui.core.Destination
+import com.example.evaluation_di3p3_kmp.ui.core.ViewModel
+import com.example.evaluation_di3p3_kmp.ui.core.navigate
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.onEach
+
+/**
+ * Generic screen wrapper that wires a [ViewModel] to a composable [content] block.
+ *
+ * Responsibilities:
+ * - Collects [ViewModel.state] and passes it to [content].
+ * - Subscribes to [ViewModel.events]: if the event is a [Destination], navigates
+ *   automatically; otherwise delegates to [onEvent] for custom handling.
+ *
+ * This keeps every Screen composable free of LaunchedEffect boilerplate
+ * and ensures events are consumed exactly once.
+ */
+@Composable
+fun <State, VM : ViewModel<State>> Screen(
+    viewModel: VM,
+    navController: NavController,
+    onEvent: (state: State, viewModel: VM, event: Any) -> Unit = { _, _, _ -> },
+    content: @Composable (state: State, viewModel: VM) -> Unit
+) {
+    val state by viewModel.state.collectAsState()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events
+            .onEach { event ->
+                if (event is Destination) navController.navigate(destination = event)
+                else onEvent(state, viewModel, event)
+            }
+            .collect()
+    }
+
+    content(state, viewModel)
+}
